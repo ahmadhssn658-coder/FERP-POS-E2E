@@ -1,0 +1,11 @@
+CREATE DATABASE FERP_TestDB;
+GO
+USE FERP_TestDB;
+GO
+
+-- هنا تحط باقي الـ CREATE TABLE بتاعتك
+CREATE TABLE Users (
+    Id INT IDENTITY PRIMARY KEY,
+    Username NVARCHAR(100) NOT NULL,
+    ...
+);

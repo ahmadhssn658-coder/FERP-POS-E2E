@@ -1,0 +1,3 @@
+"DESCRIPTION","DURATION IN MS","NAME","PARENT SUITE","START TIME","STATUS","STOP TIME","SUB SUITE","SUITE","TEST CLASS","TEST METHOD"
+"","14018","addWarehouseTypesTest","Default Suite","2026-08-30","passed","2026-08-30","Tests.E2E","FERP","Tests.E2E","addWarehouseTypesTest"
+"","166933","addEmployeeGroupsTest","Default Suite","2026-08-30","passed","2026-08-30","Tests.E2E","FERP","Tests.E2E","addEmployeeGroupsTest"
