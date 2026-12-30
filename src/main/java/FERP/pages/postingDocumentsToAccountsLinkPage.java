@@ -39,9 +39,12 @@ public class postingDocumentsToAccountsLinkPage {
         driver.element().clickElement(unpostedOperationsCount);
         Thread.sleep(2000); // Wait for available unposted operation tabs to render
 
+        int postedTypes = 0;
+
         // 1. Transfer
         if (isElementPresent(transferBtn)) {
             processDocumentPosting(transferBtn, "Transfer", this::verifyEntryIsBalanced);
+            postedTypes++;
         } else {
             LogsManager.info("ℹ️ Transfer tab is not present. Skipping Transfer posting.");
         }
@@ -49,6 +52,7 @@ public class postingDocumentsToAccountsLinkPage {
         // 2. Warehouse Receipt
         if (isElementPresent(warehouseReceiptBtn)) {
             processDocumentPosting(warehouseReceiptBtn, "Warehouse Receipt", this::verifyEntryIsBalanced);
+            postedTypes++;
         } else {
             LogsManager.info("ℹ️ Warehouse Receipt tab is not present. Skipping Warehouse Receipt posting.");
         }
@@ -56,10 +60,12 @@ public class postingDocumentsToAccountsLinkPage {
         // 3. Purchase Returns
         if (isElementPresent(purchaseReturnsBtn)) {
             processDocumentPosting(purchaseReturnsBtn, "Purchase Returns", this::verifyEntryIsBalancedForPurchaseReturn);
+            postedTypes++;
         } else {
             LogsManager.info("ℹ️ Purchase Returns tab is not present. Skipping Purchase Returns posting.");
         }
 
+        Assert.assertTrue(postedTypes > 0, "No unposted document tabs were found, so nothing was posted or verified!");
         return this;
     }
 

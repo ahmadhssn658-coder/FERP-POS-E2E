@@ -1,6 +1,7 @@
 package FERP.pages;
 
 import FERP.driver.GUIDriver;
+import FERP.validations.SuccessToast;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
@@ -76,6 +77,7 @@ public class PurchaseReturn {
 
         Thread.sleep(1000);
         driver.element().clickElement(saveBTN);
+        SuccessToast.verify(driver, "Purchase Return");
         return this;
     }
 }

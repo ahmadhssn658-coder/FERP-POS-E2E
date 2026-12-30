@@ -288,11 +288,11 @@ public class E2E_ADV extends BaseTest {
     @Test(priority = 16, retryAnalyzer = RetryAnalyzer.class)
     @Feature("Accounting & Finance Setup")
     @Story("Fiscal / Transaction Period Setup")
-    @Description("Verify adding the system transaction period from 01/01/2026 to 12/31/2026.")
+    @Description("Verify adding the system transaction period for the current year.")
     public void addTransactionPeriod() throws InterruptedException {
         HomePage homePage = new HomePage(guiDriver);
         homePage.navigateToSettingPage()
-                .addSystemPeriod("01/01/2026", "12/31/2026");
+                .addCurrentYearSystemPeriod();
     }
 
     @Test(priority = 17, retryAnalyzer = RetryAnalyzer.class)

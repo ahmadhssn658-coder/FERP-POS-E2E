@@ -5,15 +5,19 @@ import FERP.utils.DatabaseHelper;
 import io.qameta.allure.Allure;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import org.testng.Assert;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
 public class ReportsModule {
+    private static final int REPORT_TIMEOUT_SECONDS = 60;
     private final GUIDriver driver;
     public ReportsModule(GUIDriver driver) {
         this.driver=driver;
@@ -25,6 +29,8 @@ public class ReportsModule {
     private final By show = By.xpath("//button[@ng-click='getData()']");
 
 
+
+    private final By reportRows = By.xpath("//div[contains(@class, 'stiJsViewerPage')]//table/tbody/tr");
 
     //Actions
 
@@ -40,17 +46,52 @@ public class ReportsModule {
 
     @Step("Show item Quantity Report")
     public ReportsModule showItemQuatityReport() throws InterruptedException {
+        int tabsBefore = driver.get().getWindowHandles().size();
         driver.element().clickElement(show);
-        Thread.sleep(5000);
+        new WebDriverWait(driver.get(), Duration.ofSeconds(REPORT_TIMEOUT_SECONDS))
+                .withMessage("Report tab did not open")
+                .until(d -> d.getWindowHandles().size() > tabsBefore);
         driver.browser().switchToNewTab();
         return this ;
     }
+
+    // Waits until rows exist and their count is the same in two consecutive checks (rendering finished)
+    private void waitForReportRows() {
+        int[] previousCount = {0};
+        try {
+            new WebDriverWait(driver.get(), Duration.ofSeconds(REPORT_TIMEOUT_SECONDS), Duration.ofSeconds(1))
+                    .until(d -> {
+                        int count = d.findElements(reportRows).size();
+                        boolean stable = count > 0 && count == previousCount[0];
+                        previousCount[0] = count;
+                        return stable;
+                    });
+        } catch (TimeoutException e) {
+            Assert.fail("Stock report did not finish loading within " + REPORT_TIMEOUT_SECONDS
+                    + " seconds. Rows found: " + previousCount[0]);
+        }
+    }
+
+    @Step("Verify warehouse report quantities and costs against the database")
     public ReportsModule verifyWarehouseReportCostsAndQuantities() {
+        try {
+            verifyReportRows();
+        } finally {
+            // Close the report tab even on failure, so the next test starts from the FERP tab
+            driver.browser().closeCurrentTabAndReturn();
+        }
+        return this;
+    }
+
+    private void verifyReportRows() {
+        waitForReportRows();
+        int verifiedRows = 0;
+
         // 1. جلب البيانات المتوقعة من قاعدة البيانات
         Map<String, DataObject.ItemCostData> expectedDataDB = DatabaseHelper.getExpectedItemCostsFromDB();
 
         // 2. جلب جميع الصفوف في جدول التقرير
-        List<WebElement> allRows = driver.element().findElements(By.xpath("//div[contains(@class, 'stiJsViewerPage')]//table/tbody/tr"));
+        List<WebElement> allRows = driver.element().findElements(reportRows);
 
         String currentStockName = "";
 
@@ -131,15 +172,15 @@ public class ReportsModule {
                     Allure.step("✅ Verified successfully: " + key +
                             " | Qty: " + actualAvailableQty +
                             " | Cost: " + actualCostAvg);
+                    verifiedRows++;
 
                 } catch (NumberFormatException e) {
-                    Allure.step("⚠️ Skipped row due to invalid number format. Item: " + itemName);
+                    Assert.fail("Invalid number in stock report for item [" + itemName + "]: quantity='"
+                            + availableQtyStr + "', cost='" + costAvgStr + "'");
                 }
             }
         }
 
-        driver.browser().closeCurrentTabAndReturn();
-
-        return this;
+        Assert.assertTrue(verifiedRows > 0, "Stock report has no item rows, so nothing was verified!");
     }
 }

@@ -4,6 +4,7 @@ import FERP.driver.GUIDriver;
 import FERP.pojos.RawItem;
 import FERP.pojos.SemiFinishedItem;
 import FERP.utils.TestDataGenerator;
+import FERP.validations.SuccessToast;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 
@@ -113,7 +114,7 @@ public class GoodsOut {
 
         // 4. حفظ الطلب
         driver.element().clickElement(saveBTN);
-        Thread.sleep(1000);
+        SuccessToast.verify(driver, "Goods Out");
 
 
 

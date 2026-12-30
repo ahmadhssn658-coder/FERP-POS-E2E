@@ -3,6 +3,7 @@ package FERP.pages;
 import FERP.driver.GUIDriver;
 import FERP.pojos.RawItem;
 import FERP.pojos.SemiFinishedItem;
+import FERP.validations.SuccessToast;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
 
@@ -71,6 +72,7 @@ public class WarehouseTransfer {
         }
 
         driver.element().clickElement(saveBTN);
+        SuccessToast.verify(driver, "Warehouse Transfer");
 
         return this;
     }

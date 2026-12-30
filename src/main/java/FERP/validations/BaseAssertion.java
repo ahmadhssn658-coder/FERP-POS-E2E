@@ -39,20 +39,10 @@ public abstract class BaseAssertion {
 
     public boolean isElementVisible(By locator) {
 
-        boolean flag = waitsManager.fluentWait().until(driver ->
-                {
-                    try {
-                        driver.findElement(locator).isDisplayed();
-                        return true;
-
-                    } catch (Exception e) {
-                        LogsManager.error("Element not visible: " + locator.toString());
-                        return false;
-                    }
-
-                }
-
-        );
+        boolean flag = elementActions.isElementVisible(locator);
+        if (!flag) {
+            LogsManager.error("Element not visible: " + locator);
+        }
         assertTrue(flag, "Element is not visible: " + locator.toString());
 
         return flag;

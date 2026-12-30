@@ -10,6 +10,7 @@ import org.testng.Assert;
 
 import java.io.File;
 import java.time.Duration;
+import java.time.Year;
 import java.util.Arrays;
 
 public class SettingPage {
@@ -181,6 +182,12 @@ public class SettingPage {
         Thread.sleep(2000);
         driver.element().clickElement(itemsDataLink);
         return new ItemDataPage(driver);
+    }
+
+    @Step("Add System period for the current year")
+    public void addCurrentYearSystemPeriod() throws InterruptedException {
+        int year = Year.now().getValue();
+        addSystemPeriod("01/01/" + year, "12/31/" + year);
     }
 
     @Step("Add System period from {0} to {1}")
