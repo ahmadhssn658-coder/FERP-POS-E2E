@@ -20,6 +20,17 @@ public class ItemGroupPage {
     private final By saveItemGroupButton = By.cssSelector("input[type='submit'][value='Save']");
     private final By cancelItemGroupButton = By.xpath("(//input[@type='button' and @value='Close'])[1]");
     private final By messageSuccess = By.cssSelector("#toast-container .toast.toast-success .toast-message");
+    private final By linkedAccountsTab = By.xpath("//a[@ng-click='setTab(2)']");
+    private final By inventoryAccountDD = By.xpath("//span[contains(@id, 'select3-stockAccount') and contains(@id, 'container')]");
+    private final By inventoryAccountChoice = By.xpath("//li[normalize-space()='بنك 1 | 1112010001']");
+    private final By salesCostAccountDD = By.xpath("//span[contains(@id, 'select3-salesCostAccount') and contains(@id, 'container')]");
+    private final By salesCostAccountChoice = By.xpath("//li[contains(@class, 'select3-results__option') and contains(text(), 'بنك 2')]");
+    private final By salesReturnCostAccountDD = By.xpath("//span[contains(@id, 'select3-returnSalesCostAccount') and contains(@id, 'container')]");
+    private final By salesReturnCostAccountChoice = By.xpath("//li[contains(@class, 'select3-results__option') and contains(text(), 'سلف الموظفين | 1131010001')]");
+    private final By outgoingWithSellingPriceAccountDD = By.xpath("//span[contains(@id, 'select3-outgoingWithSellingPriceAccount') and contains(@id, 'container')]");
+    private final By outgoingWithSellingPriceAccountChoice = By.xpath("//li[contains(@class, 'select3-results__option') and contains(text(), 'عملاء محليون | 1121010001')]");
+
+
 
 
     //Actions
@@ -41,6 +52,24 @@ public class ItemGroupPage {
                 foreignNameInput,
                 foreignName
         );
+        driver.element().clickElement(linkedAccountsTab);
+        Thread.sleep(1000);
+        driver.element().clickElement(inventoryAccountDD);
+        Thread.sleep(1000);
+        driver.element().clickElement(inventoryAccountChoice);
+        Thread.sleep(1000);
+        driver.element().clickElement(salesCostAccountDD);
+        Thread.sleep(1000);
+        driver.element().clickElement(salesCostAccountChoice);
+        Thread.sleep(1000);
+        driver.element().clickElement(salesReturnCostAccountDD);
+        Thread.sleep(1000);
+        driver.element().clickElement(salesReturnCostAccountChoice);
+        Thread.sleep(1000);
+        driver.element().clickElement(outgoingWithSellingPriceAccountDD);
+        Thread.sleep(1000);
+        driver.element().clickElement(outgoingWithSellingPriceAccountChoice);
+        Thread.sleep(1000);
 
         driver.element().clickElement(saveItemGroupButton);
 

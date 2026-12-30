@@ -1,0 +1,41 @@
+[
+  {
+    "name": "نصف مصنع كشرى",
+    "itemCode": "SF-1",
+    "foreignName": "",
+    "groupName": "Semi Finished",
+    "description": "Cooked Pasta",
+    "minQuantity": "5",
+    "maxRequest": "20",
+    "purchaseQuantity": "10",
+    "unitCode": "KG",
+    "cost": "150",
+    "gtin": "123456",
+    "hsn": "123456789",
+    "units": [
+      {
+        "code": "G",
+        "equalizer": "1",
+        "purchaseUnit": true,
+        "transferUnit": true,
+        "requestUnit": true,
+        "movementReportUnit": false,
+        "inventoryUnit": true
+      },
+      {
+        "code": "KG",
+        "equalizer": "1000",
+        "purchaseUnit": true,
+        "transferUnit": true,
+        "requestUnit": true,
+        "movementReportUnit": true,
+        "inventoryUnit": true
+      }
+    ],
+    "components": [
+      { "componentItem": "رز", "unit": "KG", "quantity": 5 },
+      { "componentItem": "مكرونة", "unit": "KG", "quantity": 5 },
+      { "componentItem": "عدس", "unit": "KG", "quantity": 5 }
+    ]
+  }
+]

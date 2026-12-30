@@ -1,29 +1,25 @@
 package FERP.pojos;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class ComponentData {
 
-    private final String componentItem;
-    private final String unit;
-    private final double quantity;
+    private String componentItem;
+    private String unit;
+    private double quantity; // استخدمنا double لاحتمالية وجود كسور في الكميات
 
-    public ComponentData(
-            String componentItem,
-            String unit,
-            double quantity) {
-
-        this.componentItem = componentItem;
-        this.unit = unit;
-        this.quantity = quantity;
+    // 1. المنشئ الافتراضي الفارغ (هذا هو السطر الذي سيحل المشكلة!)
+    public ComponentData() {
     }
 
-    public String getComponentItem() {
-        return componentItem;
-    }
+    // Getters
+    public String getComponentItem() { return componentItem; }
+    public String getUnit() { return unit; }
+    public double getQuantity() { return quantity; }
 
-    public String getUnit() {
-        return unit;
-    }
-
-    public double getQuantity() {
-        return quantity;
-    }
+    // Setters
+    public void setComponentItem(String componentItem) { this.componentItem = componentItem; }
+    public void setUnit(String unit) { this.unit = unit; }
+    public void setQuantity(double quantity) { this.quantity = quantity; }
 }

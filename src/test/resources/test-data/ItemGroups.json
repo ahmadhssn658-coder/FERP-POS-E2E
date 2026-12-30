@@ -1,0 +1,6 @@
+[
+  { "name": "Raw Materials", "foreignName": "خامات" },
+  { "name": "Semi Finished", "foreignName": "نصف مصنع" },
+  { "name": "Finished Products", "foreignName": "منتج نهائي" },
+  { "name": "Beverages", "foreignName": "مشروبات" }
+]

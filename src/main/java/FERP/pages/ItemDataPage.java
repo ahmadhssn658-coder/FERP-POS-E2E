@@ -3,7 +3,12 @@ package FERP.pages;
 import FERP.driver.GUIDriver;
 import FERP.media.ScreenShotsManager;
 import FERP.pojos.ComponentData;
+import FERP.pojos.ItemUnitOption;
 import FERP.pojos.ManufacturingComponentData;
+import FERP.pojos.ManufacturingItem;
+import FERP.pojos.ManufacturingRecipe;
+import FERP.pojos.SemiFinishedItem;
+import FERP.utils.dataReader.JsonReader;
 import FERP.utils.logs.LogsManager;
 import io.qameta.allure.Step;
 import org.openqa.selenium.By;
@@ -87,6 +92,18 @@ public class ItemDataPage {
     private final By saveBtn=By.cssSelector("input.btn.green[value='Save']");
     private final By lastUnitDropDown =By.xpath("(//select[@ng-model='itemUnit.UnitId'])[last()]/following-sibling::span//span[@role='combobox']");
     private final By lastUnitEqualizer =By.xpath("(//input[@ng-model='itemUnit.SizeFromMainUnit' or @ng-model='itemUnit.Size' or contains(@ng-model, 'Size')])[last()]");
+    private final By modifySemiFinishedKosharyBtn = By.xpath("//tr[contains(@class,'dx-data-row') and .//td[contains(normalize-space(),'نصف مصنع كشرى')]]//a[.//i[contains(@class,'fa-pencil')]]");
+    private final By itemUnitsRows = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//table//tbody/tr[.//select[@ng-model='itemUnit.UnitId']]");
+    private final By itemUnitDisplayedNames = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//select[@ng-model='itemUnit.UnitId']/following-sibling::span//span[contains(@class,'select3-selection__rendered')]");
+    private final By itemUnitEqualizers = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@ng-model='itemUnit.SizeFromMainUnit']");
+    private final By itemUnitMainRadios = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@name='mainUnitRadio']");
+    private final By itemUnitPurchaseChecks = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@ng-model='itemUnit.IsPurchaseUnit']");
+    private final By itemUnitTransferChecks = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@ng-model='itemUnit.IsTransferUnit']");
+    private final By itemUnitRequestChecks = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@ng-model='itemUnit.IsRequestUnit']");
+    private final By itemUnitReportChecks = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@ng-model='itemUnit.IsReportUnit']");
+    private final By itemUnitInventoryChecks = By.xpath("//div[@ng-show='isSet(2)' and not(contains(@class,'ng-hide'))]//input[@ng-model='itemUnit.IsInventoryUnit']");
+
+
     private By groupOption(String groupName) {
         return By.xpath(
                 "//ul[@role='listbox' and @aria-hidden='false']" +
@@ -645,6 +662,66 @@ public class ItemDataPage {
     }
 
 
+    @Step("Create Manufacturing Item dynamically from JSON: {0}")
+    public ItemDataPage createManufacturingItemFromJson(ManufacturingItem item) throws InterruptedException {
+
+        // 1. إنشاء الصنف كـ Manufacturing Item
+        createManufacturingItem(
+                item.getName() != null ? item.getName() : "",
+                item.getItemCode() != null ? item.getItemCode() : "",
+                item.getForeignName() != null ? item.getForeignName() : "",
+                item.getGroupName() != null ? item.getGroupName() : "",
+                item.getDescription() != null ? item.getDescription() : "",
+                item.getMinQuantity() != null ? item.getMinQuantity() : "",
+                item.getMaxRequest() != null ? item.getMaxRequest() : "",
+                item.getPurchaseQuantity() != null ? item.getPurchaseQuantity() : "",
+                item.getGtin() != null ? item.getGtin() : "",
+                item.getHsn() != null ? item.getHsn() : ""
+        );
+
+        ScreenShotsManager.takeFullPageScreenshot(driver.get(), "Manufacturing Item Base Created");
+
+        // 2. إضافة الوحدة الأساسية
+        addItemUnit(item.getUnitCode() != null ? item.getUnitCode() : "");
+        ScreenShotsManager.takeFullPageScreenshot(driver.get(), "Manufacturing Unit Added");
+
+        // ========================================================
+        // 3. إضافة المكونات الخام (العدس، الرز، المكرونة)
+        // ========================================================
+        if (item.getComponents() != null && !item.getComponents().isEmpty()) {
+            for (ComponentData component : item.getComponents()) {
+                addComponent(
+                        component.getComponentItem(),
+                        component.getUnit(),
+                        String.valueOf(component.getQuantity())
+                );
+                Thread.sleep(1000);
+            }
+            LogsManager.info("Added " + item.getComponents().size() + " raw components for: " + item.getName());
+        }
+
+        // ========================================================
+        // 4. إضافة الوصفة / نصف المصنع (نصف مصنع كشري)
+        // ========================================================
+        if (item.getRecipe() != null && !item.getRecipe().isEmpty()) {
+            for (ManufacturingRecipe recipeItem : item.getRecipe()) {
+                addManufacturingsemifinished(
+                        recipeItem.getSemiFinishedItem(),
+                        recipeItem.getUnit(),
+                        String.valueOf(recipeItem.getQuantity())
+                );
+                Thread.sleep(1000);
+            }
+            LogsManager.info("Added " + item.getRecipe().size() + " semi-finished recipes for: " + item.getName());
+        }
+
+        // 5. حفظ الصنف النهائي
+        saveItem();
+        LogsManager.info("Manufacturing Item saved successfully: " + item.getName());
+
+        return this;
+    }
+
     @Step("Add Manufacturing Semi-Finished Components From Excel: {0}")
     private void addManufacturingSemiFinishedComponentsFromExcel(
             String manufacturingName) {
@@ -658,7 +735,7 @@ public class ItemDataPage {
 
         for (ManufacturingComponentData component : components) {
 
-            addManufacturingComponent(
+            addManufacturingsemifinished(
                     component.getComponentItem(),
                     component.getUnit(),
                     String.valueOf(component.getQuantity())
@@ -672,7 +749,7 @@ public class ItemDataPage {
         );
     }
     @Step("Add Manufacturing Component: {0}, Quantity: {2}")
-    public ItemDataPage addManufacturingComponent(
+    public ItemDataPage addManufacturingsemifinished(
             String itemName,
             String unitCode,
             String quantity) {
@@ -810,10 +887,140 @@ public class ItemDataPage {
         return driver.element().isElementVisible(productGroup);
     }
 
+    public void addUpdatedItemUnit(){
+        driver.element().clickElement(addItemUnit);
 
-    @Step("Validate Semi-Finished Items Added ")
-    public ItemDataPage addedItems(){
 
+    }
+
+
+    @Step("Check Update Case In Items")
+    public ItemDataPage checkUpdateItems() throws InterruptedException {
+        driver.element().clickElement(modifySemiFinishedKosharyBtn);
+        Thread.sleep(1500);
+        driver.element().clickElement(itemUnit);
+        Thread.sleep(1000);
+
+        List<SemiFinishedItem> items = JsonReader.getSemiFinishedItems("SemiFinished.json");
+        SemiFinishedItem expectedItem = items.stream()
+                .filter(item -> "نصف مصنع كشرى".equals(item.getName()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Semi-finished item 'نصف مصنع كشرى' was not found in SemiFinished.json"));
+
+        verifyUpdatedItemUnits(expectedItem);
         return this;
     }
+
+    @Step("Verify item units and equivalent values on update: {0.name}")
+    public ItemDataPage verifyUpdatedItemUnits(SemiFinishedItem expectedItem) {
+        List<ItemUnitOption> expectedUnits = expectedItem.getUnits();
+        Assert.assertNotNull(expectedUnits, "Expected item units are missing for: " + expectedItem.getName());
+        Assert.assertFalse(expectedUnits.isEmpty(), "Expected item units are empty for: " + expectedItem.getName());
+
+        List<WebElement> actualRows = driver.element().findElements(itemUnitsRows);
+        List<WebElement> displayedNames = driver.element().findElements(itemUnitDisplayedNames);
+        List<WebElement> equalizers = driver.element().findElements(itemUnitEqualizers);
+        List<WebElement> mainRadios = driver.element().findElements(itemUnitMainRadios);
+        List<WebElement> purchaseChecks = driver.element().findElements(itemUnitPurchaseChecks);
+        List<WebElement> transferChecks = driver.element().findElements(itemUnitTransferChecks);
+        List<WebElement> requestChecks = driver.element().findElements(itemUnitRequestChecks);
+        List<WebElement> reportChecks = driver.element().findElements(itemUnitReportChecks);
+        List<WebElement> inventoryChecks = driver.element().findElements(itemUnitInventoryChecks);
+
+        Assert.assertEquals(actualRows.size(), expectedUnits.size(), "Item units count on update does not match the inserted units.");
+        Assert.assertEquals(displayedNames.size(), expectedUnits.size(), "Displayed item unit names count does not match the inserted units.");
+        Assert.assertEquals(equalizers.size(), expectedUnits.size(), "Equivalent from General Unit fields count does not match the inserted units.");
+        Assert.assertEquals(mainRadios.size(), expectedUnits.size(), "Main Unit radios count does not match the inserted units.");
+        Assert.assertEquals(purchaseChecks.size(), expectedUnits.size(), "Purchase Unit checkboxes count does not match the inserted units.");
+        Assert.assertEquals(transferChecks.size(), expectedUnits.size(), "Transfer Unit checkboxes count does not match the inserted units.");
+        Assert.assertEquals(requestChecks.size(), expectedUnits.size(), "Request Unit checkboxes count does not match the inserted units.");
+        Assert.assertEquals(reportChecks.size(), expectedUnits.size(), "Movement Report Unit checkboxes count does not match the inserted units.");
+        Assert.assertEquals(inventoryChecks.size(), expectedUnits.size(), "Inventory Unit checkboxes count does not match the inserted units.");
+
+        for (int i = 0; i < expectedUnits.size(); i++) {
+            ItemUnitOption expectedUnit = expectedUnits.get(i);
+
+            String actualUnitName = readDisplayedUnitName(displayedNames.get(i));
+            Assert.assertTrue(
+                    actualUnitName.startsWith(expectedUnit.getCode() + " ||"),
+                    "Item unit at row " + (i + 1) + " should start with '" + expectedUnit.getCode()
+                            + " ||' but was: " + actualUnitName
+            );
+
+            String actualEqualizer = equalizers.get(i).getAttribute("value");
+            Assert.assertTrue(
+                    equalizersMatch(actualEqualizer, expectedUnit.getEqualizer()),
+                    "Equivalent from General Unit for unit '" + expectedUnit.getCode()
+                            + "' should be " + expectedUnit.getEqualizer()
+                            + " but was: " + actualEqualizer
+            );
+
+            boolean isMainUnit = mainRadios.get(i).isSelected();
+            Assert.assertEquals(
+                    isMainUnit,
+                    i == 0,
+                    "Main Unit flag mismatch for unit '" + expectedUnit.getCode() + "'."
+            );
+
+            Assert.assertEquals(
+                    purchaseChecks.get(i).isSelected(),
+                    expectedUnit.isPurchaseUnit(),
+                    "Purchase Unit flag mismatch for unit '" + expectedUnit.getCode() + "'."
+            );
+            Assert.assertEquals(
+                    transferChecks.get(i).isSelected(),
+                    expectedUnit.isTransferUnit(),
+                    "Transfer Unit flag mismatch for unit '" + expectedUnit.getCode() + "'."
+            );
+            Assert.assertEquals(
+                    requestChecks.get(i).isSelected(),
+                    expectedUnit.isRequestUnit(),
+                    "Request Unit flag mismatch for unit '" + expectedUnit.getCode() + "'."
+            );
+            Assert.assertEquals(
+                    reportChecks.get(i).isSelected(),
+                    expectedUnit.isMovementReportUnit(),
+                    "Movement Report Unit flag mismatch for unit '" + expectedUnit.getCode() + "'."
+            );
+            Assert.assertEquals(
+                    inventoryChecks.get(i).isSelected(),
+                    expectedUnit.isInventoryUnit(),
+                    "Inventory Unit flag mismatch for unit '" + expectedUnit.getCode() + "'."
+            );
+
+            LogsManager.info(
+                    "Update check passed for unit: " + expectedUnit.getCode()
+                            + " | UI: " + actualUnitName
+                            + " | Equivalent from General Unit: " + actualEqualizer
+            );
+        }
+
+        ScreenShotsManager.takeFullPageScreenshot(driver.get(), "Updated Item Units Verified");
+        LogsManager.info("✅ Updated item units and equivalent values match the inserted data.");
+        return this;
+    }
+
+    private String readDisplayedUnitName(WebElement unitElement) {
+        String title = unitElement.getAttribute("title");
+        if (title != null && !title.trim().isEmpty()) {
+            return title.trim();
+        }
+        String text = unitElement.getText();
+        return text == null ? "" : text.trim();
+    }
+
+    private boolean equalizersMatch(String actual, String expected) {
+        if (actual == null || actual.trim().isEmpty()) {
+            actual = "1";
+        }
+        if (expected == null || expected.trim().isEmpty()) {
+            expected = "1";
+        }
+        try {
+            return Math.abs(Double.parseDouble(actual.trim()) - Double.parseDouble(expected.trim())) < 0.0001;
+        } catch (NumberFormatException e) {
+            return actual.trim().equals(expected.trim());
+        }
+    }
+
 }

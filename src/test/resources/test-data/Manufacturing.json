@@ -1,0 +1,34 @@
+[
+  {
+    "name": "تصنيع كشرى",
+    "itemCode": "K-11",
+    "foreignName": "تصنيع كشرى",
+    "groupName": "Finished Products",
+    "unitCode": "B",
+    "recipe": [
+      {
+        "semiFinishedItem": "نصف مصنع كشرى",
+        "unit": "KG",
+        "quantity": 10.0,
+        "costPercentage": 100.0
+      }
+    ],
+    "components": [
+      {
+        "componentItem": "عدس",
+        "unit": "KG",
+        "quantity": 10.0
+      },
+      {
+        "componentItem": "رز",
+        "unit": "KG",
+        "quantity": 10.0
+      },
+      {
+        "componentItem": "مكرونة",
+        "unit": "KG",
+        "quantity": 10.0
+      }
+    ]
+  }
+]

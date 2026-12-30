@@ -1,0 +1,12 @@
+[
+  {
+    "firstName": "Ahmed",
+    "secondName": "Mahmoud",
+    "thirdName": "Ali",
+    "lastName": "Hassan",
+    "phone": "1012345678",
+    "branch": "branch Test",
+    "group": "Cashiers & Sales",
+    "userType": "Cashier"
+  }
+]

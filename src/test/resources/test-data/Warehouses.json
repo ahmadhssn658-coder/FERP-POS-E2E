@@ -1,0 +1,23 @@
+[
+  {
+    "name": "مستودع رئيسي",
+    "foreignName": "Main Warehouse",
+    "warehouseType": "Production",
+    "branchName": "branchTest",
+    "empData": "Ahmed Hassan"
+  },
+  {
+    "name": "مستودع فرعي",
+    "foreignName": "Sub Warehouse",
+    "warehouseType": "Production",
+    "branchName": "branchTest",
+    "empData": "Ahmed Hassan"
+  },
+  {
+    "name": "مستودع بدون موظف",
+    "foreignName": "No Emp Warehouse",
+    "warehouseType": "Production",
+    "branchName": "branchTest",
+    "empData": "Ahmed Hassan"
+  }
+]

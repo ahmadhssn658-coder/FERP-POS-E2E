@@ -1,0 +1,6 @@
+[
+  { "name": "Kilogram", "foreignName": "كيلوجرام", "code": "KG" },
+  { "name": "Gram", "foreignName": "جرام", "code": "G" },
+  { "name": "Piece", "foreignName": "قطعة", "code": "PCS" },
+  { "name": "Batch", "foreignName": "باتش", "code": "B" }
+]

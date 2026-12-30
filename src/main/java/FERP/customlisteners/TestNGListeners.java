@@ -74,22 +74,30 @@ public class TestNGListeners implements IExecutionListener, IInvokedMethodListen
             }
 
             // 4. التقاط الشاشة بناءً على الحالة الحقيقية الدقيقة
+            // 4. التقاط الشاشة وإرفاقها في Allure بأمان
             switch (testResult.getStatus()) {
                 case ITestResult.FAILURE -> {
                     LogsManager.error("❌ Test Failed: " + testResult.getName());
-                    ScreenShotsManager.takeFullPageScreenshot(driver, "failed-" + testResult.getName());
+                    if (driver != null) {
+                        ScreenShotsManager.takeFullPageScreenshot(driver, "failed-" + testResult.getName());
+                        // أضف السطر التالي فقط إذا لم تكن takeFullPageScreenshot ترفق الصورة لـ Allure داخلياً:
+                        Allure.addAttachment("Failure Screenshot - " + testResult.getName(),
+                                new java.io.ByteArrayInputStream(((org.openqa.selenium.TakesScreenshot) driver)
+                                        .getScreenshotAs(org.openqa.selenium.OutputType.BYTES)));
+                    }
                     AllureAttachmentManger.attachRecords(testResult.getName());
                 }
                 case ITestResult.SKIP -> {
                     LogsManager.warn("⚠️ Test Skipped: " + testResult.getName());
-                    ScreenShotsManager.takeFullPageScreenshot(driver, "skipped-" + testResult.getName());
+                    if (driver != null) {
+                        ScreenShotsManager.takeFullPageScreenshot(driver, "skipped-" + testResult.getName());
+                    }
                     AllureAttachmentManger.attachRecords(testResult.getName());
                     markFlakyIfRetried(testResult);
                 }
                 case ITestResult.SUCCESS -> {
                     markFlakyIfRetried(testResult);
                     LogsManager.info("✅ Test Passed: " + testResult.getName());
-                    // 💡 تم إلغاء التقاط الصور للتست الناجح لتسريع التنفيذ وتوفير المساحة
                 }
             }
 

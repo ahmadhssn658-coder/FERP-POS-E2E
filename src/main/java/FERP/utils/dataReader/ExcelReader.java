@@ -438,13 +438,13 @@ public class ExcelReader {
                         ? 0.0
                         : Double.parseDouble(quantity);
 
-                components.add(
-                        new ComponentData(
-                                componentItem,
-                                unit,
-                                quantityValue
-                        )
-                );
+//                components.add(
+//                        new ComponentData(
+//                                componentItem,
+//                                unit,
+//                                quantityValue
+//                        )
+//                );
             }
 
         } catch (IOException e) {

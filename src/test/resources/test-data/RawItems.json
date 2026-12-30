@@ -1,0 +1,32 @@
+[
+  {
+    "name": "مكرونة",
+    "itemCode": "P-1",
+    "foreignName": "مكرونة",
+    "groupName": "Raw Materials",
+    "unitCode": "KG",
+    "description": "Test Pasta",
+    "gtin": "123456789",
+    "hsn": "123456"
+  },
+  {
+    "name": "رز",
+    "itemCode": "R-1",
+    "foreignName": "رز",
+    "groupName": "Raw Materials",
+    "unitCode": "KG",
+    "description": "Test Rice",
+    "gtin": "1234567890",
+    "hsn": "123457"
+  },
+  {
+    "name": "عدس",
+    "itemCode": "A-1",
+    "foreignName": "عدس",
+    "groupName": "Raw Materials",
+    "unitCode": "KG",
+    "description": "Test Ads",
+    "gtin": "123444",
+    "hsn": "1234561"
+  }
+]

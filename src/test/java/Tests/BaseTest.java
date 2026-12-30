@@ -7,22 +7,22 @@ import FERP.utils.DatabaseHelper;
 import FERP.utils.EnvironmentManager;
 import FERP.utils.IISManager;
 import FERP.utils.logs.LogsManager;
-import io.qameta.allure.testng.AllureTestNg;
 import org.openqa.selenium.WebDriver;
 import org.testng.annotations.*;
 
-@Listeners({
-        AllureTestNg.class,
-        FERP.customlisteners.TestNGListeners.class
-})
 public class BaseTest implements WebDriverProvider {
+
+    private static final int IIS_RESTART_WAIT_SECONDS = 4;
+    private static boolean isModulesEnabled = false;
 
     protected GUIDriver guiDriver;
 
+    // ============================================================
+    // Suite Lifecycle (FERP Infrastructure Only)
+    // ============================================================
     @BeforeSuite(alwaysRun = true)
-    public void startEnvironment() throws Exception {
-        LogsManager.info("Starting FERP Test Environment");
-
+    public void startFerpEnvironment() throws Exception {
+        LogsManager.info("======== Starting FERP Test Environment ========");
         IISManager.validateEnvironment();
         IISManager.backupWebConfig();
 
@@ -30,52 +30,57 @@ public class BaseTest implements WebDriverProvider {
         EnvironmentManager.waitForSqlServer();
         EnvironmentManager.initializeDatabases();
 
-
-
         IISManager.updateWebConfig();
-        IISManager.recycleIISAppPool();
-        LogsManager.info("FERP Test Environment READY");
+        IISManager.recycleAndRestartWebsite(IIS_RESTART_WAIT_SECONDS);
+        LogsManager.info("✅ FERP Test Environment READY");
     }
 
     @AfterSuite(alwaysRun = true)
-    public void stopEnvironment() {
-        LogsManager.info("Stopping FERP Test Environment");
-        IISManager.restoreWebConfig();
-        IISManager.recycleIISAppPool();
-        EnvironmentManager.stopContainer();
-        LogsManager.info("✅ Original environment restored.");
+    public void stopFerpEnvironment() {
+        LogsManager.info("======== Stopping FERP Test Environment ========");
+
+        runSafely("Restore FERP IIS & Web.config", () -> {
+            IISManager.restoreWebConfig();
+            IISManager.recycleIISAppPool();
+        });
+
+        runSafely("Stop FERP SQL Container", EnvironmentManager::stopContainer);
+        LogsManager.info("✅ FERP environment cleanup finished.");
     }
 
+    // ============================================================
+    // Class Lifecycle (Browser & FERP Login)
+    // ============================================================
     @BeforeClass(alwaysRun = true)
-    public void setupE2E() throws Exception {
-        LogsManager.info("======== Initializing E2E Browser ========");
+    public void setupFerpE2E() throws Exception {
+        LogsManager.info("======== Initializing FERP Browser ========");
         guiDriver = new GUIDriver();
-
         if (guiDriver.get() == null) {
-            throw new RuntimeException("WebDriver initialization failed.");
+            throw new RuntimeException("❌ WebDriver initialization failed.");
         }
 
-        // 1. الانتقال لصفحة تسجيل الدخول أولاً لضمان إرسال أول طلب HTTP وتوليد الجداول (Migrations) في قاعدة البيانات
-        new LoginPage(guiDriver).navigateToLoginPage();
+        LoginPage loginPage = new LoginPage(guiDriver);
+        loginPage.navigateToLoginPage();
 
-        // 2. الآن بعد أن تم إنشاء الجداول، نقوم بعمل Seeding لقاعدة البيانات وتفعيل الموديولات بأمان تام
-        DatabaseHelper.seedDatabase();
-        DatabaseHelper.enableModules();
+        if (!isModulesEnabled) {
+            DatabaseHelper.enableModules();
+            IISManager.recycleAndRestartWebsite(IIS_RESTART_WAIT_SECONDS);
+            guiDriver.browser().refreshPage();
+            isModulesEnabled = true;
+        }
 
-        // 3. إكمال تسجيل الدخول الطبيعي
-        new LoginPage(guiDriver)
-                .enterUsernameAndPassword()
+        loginPage.enterUsernameAndPassword()
                 .clickLoginButton();
 
-
-        LogsManager.info("✅ Browser initialized, database seeded, and login completed.");
+        LogsManager.info("✅ FERP browser initialized and login completed.");
     }
+
     @AfterClass(alwaysRun = true)
-    public void tearDown() {
+    public void tearDownFerp() {
         if (guiDriver != null) {
             try {
                 guiDriver.quitDriver();
-                LogsManager.info("✅ E2E Browser closed successfully.");
+                LogsManager.info("✅ FERP Browser closed successfully.");
             } catch (Exception e) {
                 LogsManager.fatal("❌ WebDriver cleanup failed: " + e.getMessage());
             }
@@ -85,5 +90,18 @@ public class BaseTest implements WebDriverProvider {
     @Override
     public WebDriver getDriver() {
         return guiDriver != null ? guiDriver.get() : null;
+    }
+
+    private void runSafely(String taskName, ThrowingRunnable action) {
+        try {
+            action.run();
+        } catch (Exception e) {
+            LogsManager.error("❌ Failed during [" + taskName + "]: " + e.getMessage());
+        }
+    }
+
+    @FunctionalInterface
+    private interface ThrowingRunnable {
+        void run() throws Exception;
     }
 }

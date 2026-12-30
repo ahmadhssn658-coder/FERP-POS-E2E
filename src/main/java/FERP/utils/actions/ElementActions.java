@@ -2,15 +2,15 @@ package FERP.utils.actions;
 
 import FERP.media.ScreenShotsManager;
 import FERP.utils.WaitsManager;
+import FERP.utils.dataReader.PropertyReader;
 import FERP.utils.logs.LogsManager;
-import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import io.qameta.allure.Step;
+import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.Select;
 
 import java.io.File;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -24,13 +24,48 @@ public class ElementActions {
         this.waitsManager = new WaitsManager(driver);
     }
 
+    public ElementActions triggerAngularEvents(By locator) {
+        try {
+            WebElement element = driver.findElement(locator);
+            JavascriptExecutor js = (JavascriptExecutor) driver; // تأكد من استخدام الـ driver الصحيح لديك
+
+            // إطلاق الأحداث المطلوبة لإجبار Angular على التحديث
+            js.executeScript(
+                    "arguments[0].dispatchEvent(new Event('input', { bubbles: true }));" +
+                            "arguments[0].dispatchEvent(new Event('change', { bubbles: true }));" +
+                            "arguments[0].dispatchEvent(new Event('blur', { bubbles: true }));",
+                    element
+            );
+            System.out.println("Angular events triggered successfully on: " + locator.toString());
+        } catch (Exception e) {
+            System.out.println("Failed to trigger Angular events on: " + locator.toString());
+            e.printStackTrace();
+        }
+        return this;
+    }
+    public ElementActions keyPress(By locator, Keys key) {
+        try {
+            // استخدام دالة العثور على العنصر الخاصة بك (استبدل findElement إذا كان لديك دالة مخصصة للانتظار)
+            WebElement element = driver.findElement(locator);
+
+            // إرسال الضغطة
+            element.sendKeys(key);
+
+            System.out.println("Successfully pressed key: " + key.name() + " on element: " + locator.toString());
+        } catch (Exception e) {
+            System.out.println("Failed to press key on element: " + locator.toString());
+            e.printStackTrace();
+            throw e; // لإيقاف الاختبار في حال الفشل
+        }
+        return this;
+    }
+
     public ElementActions clickElement(By locator) {
         try {
             waitsManager.fluentWait().until(d -> {
                 destroyObstacles();
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
-                destroyObstacles();
+                scrollToElement(element);
                 element.click();
                 LogsManager.info("Clicked element: " + locator);
                 return true;
@@ -41,7 +76,7 @@ public class ElementActions {
                 LogsManager.info("🔄 Attempting Fallback JS Click for: " + locator);
                 clickElementByJS(locator);
             } catch (Exception jsException) {
-                takeScreenshot("clickElement-" + locator.toString());
+                takeScreenshot("clickElement-" + sanitizeLocatorName(locator));
                 throw e;
             }
         }
@@ -50,11 +85,13 @@ public class ElementActions {
 
     public ElementActions clickElementByJS(By locator) {
         try {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click()", driver.findElement(locator));
+            WebElement element = waitsManager.fluentWait().until(d -> d.findElement(locator));
+            scrollToElement(element);
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click()", element);
             LogsManager.info("JS Clicked element: " + locator);
         } catch (Exception e) {
             LogsManager.error("Failed to JS click element: " + locator + " - " + e.getMessage());
-            takeScreenshot("clickElementByJS-" + locator.toString());
+            takeScreenshot("clickElementByJS-" + sanitizeLocatorName(locator));
             throw e;
         }
         return this;
@@ -64,18 +101,63 @@ public class ElementActions {
         try {
             waitsManager.fluentWait().until(d -> {
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
+                scrollToElement(element);
                 element.clear();
                 element.sendKeys(text);
-                LogsManager.info("Typed text in element: " + locator);
+                LogsManager.info("Typed text '" + text + "' in element: " + locator);
                 return true;
             });
         } catch (Exception e) {
             LogsManager.error("Failed to type text in element: " + locator + " - " + e.getMessage());
-            takeScreenshot("typeText-" + locator.toString());
+            takeScreenshot("typeText-" + sanitizeLocatorName(locator));
             throw e;
         }
         return this;
+    }
+
+    public ElementActions uploadFile(By locator, String filePath) {
+        try {
+            // تحويل المسار إلى مسار كامل بطريقه ذكية تقبل المسار النسبي أو الكامل
+            File file = new File(filePath);
+            String absolutePath = file.isAbsolute()
+                    ? file.getAbsolutePath()
+                    : Paths.get(System.getProperty("user.dir"), filePath).toAbsolutePath().toString();
+
+            waitsManager.fluentWait().until(d -> {
+                WebElement element = d.findElement(locator);
+                // لا نقوم بعمل scroll أو clear لعنصر input type="file"
+                element.sendKeys(absolutePath);
+                LogsManager.info("Uploaded file: " + absolutePath);
+                return true;
+            });
+        } catch (Exception e) {
+            LogsManager.error("Failed to upload file: " + locator + " - " + e.getMessage());
+            takeScreenshot("uploadFile-" + sanitizeLocatorName(locator));
+            throw e;
+        }
+        return this;
+    }
+
+    public WebElement findElement(By locator) {
+        try {
+            return waitsManager.fluentWait().until(d -> d.findElement(locator));
+        } catch (Exception e) {
+            LogsManager.error("Failed to find element: " + locator + " - " + e.getMessage());
+            takeScreenshot("findElement-" + sanitizeLocatorName(locator));
+            throw e;
+        }
+    }
+
+    public List<WebElement> findElements(By locator) {
+        try {
+            List<WebElement> elements = driver.findElements(locator);
+            LogsManager.info("Found " + elements.size() + " elements: " + locator);
+            return elements;
+        } catch (Exception e) {
+            LogsManager.error("Failed to find elements: " + locator + " - " + e.getMessage());
+            takeScreenshot("findElements-" + sanitizeLocatorName(locator));
+            throw e;
+        }
     }
 
     public boolean isElementSelected(By locator) {
@@ -90,7 +172,7 @@ public class ElementActions {
 
     public String getAttribute(By locator, String attributeName) {
         try {
-            WebElement element = driver.findElement(locator);
+            WebElement element = waitsManager.fluentWait().until(d -> d.findElement(locator));
             return element.getAttribute(attributeName);
         } catch (Exception e) {
             LogsManager.error("Failed to get attribute '" + attributeName + "' from: " + locator);
@@ -98,35 +180,17 @@ public class ElementActions {
         }
     }
 
-    public ElementActions uploadFile(By locator, String filePath) {
-        try {
-            waitsManager.fluentWait().until(d -> {
-                WebElement element = d.findElement(locator);
-                scrollToElement(locator);
-                String absolutePath = System.getProperty("user.dir") + File.separator + filePath;
-                element.sendKeys(absolutePath);
-                LogsManager.info("Uploaded file: " + absolutePath);
-                return true;
-            });
-        } catch (Exception e) {
-            LogsManager.error("Failed to upload file: " + locator + " - " + e.getMessage());
-            takeScreenshot("uploadFile-" + locator.toString());
-            throw e;
-        }
-        return this;
-    }
-
     public String getElementText(By locator) {
         try {
             return waitsManager.fluentWait().until(d -> {
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
+                scrollToElement(element);
                 String text = element.getText();
                 return text == null ? "" : text;
             });
         } catch (Exception e) {
             LogsManager.error("Failed to get text from element: " + locator + " - " + e.getMessage());
-            takeScreenshot("getText-" + locator.toString());
+            takeScreenshot("getText-" + sanitizeLocatorName(locator));
             return "";
         }
     }
@@ -137,7 +201,7 @@ public class ElementActions {
                 List<WebElement> elements = d.findElements(locator);
                 List<String> texts = new ArrayList<>();
                 for (WebElement element : elements) {
-                    scrollToElement(locator);
+                    scrollToElement(element); // تم الإصلاح: يعمل Scroll للعنصر الحالي في الـ Loop
                     String text = element.getText();
                     if (text != null && !text.isEmpty()) {
                         texts.add(text);
@@ -151,39 +215,17 @@ public class ElementActions {
         }
     }
 
-    public List<WebElement> findElements(By locator) {
-        try {
-            List<WebElement> elements = driver.findElements(locator);
-
-            LogsManager.info(
-                    "Found " + elements.size() +
-                            " elements: " + locator
-            );
-
-            return elements;
-
-        } catch (Exception e) {
-            LogsManager.error(
-                    "Failed to find elements: " +
-                            locator + " - " + e.getMessage()
-            );
-
-            takeScreenshot("findElements-" + locator.toString());
-            throw e;
-        }
-    }
-
     public ElementActions hoverOverElement(By locator) {
         try {
             waitsManager.fluentWait().until(d -> {
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
+                scrollToElement(element);
                 new Actions(d).moveToElement(element).perform();
                 return true;
             });
         } catch (Exception e) {
             LogsManager.error("Failed to hover over element: " + locator);
-            takeScreenshot("hover-" + locator.toString());
+            takeScreenshot("hover-" + sanitizeLocatorName(locator));
             throw e;
         }
         return this;
@@ -193,23 +235,40 @@ public class ElementActions {
         try {
             waitsManager.fluentWait().until(d -> {
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
+                scrollToElement(element);
                 new Select(element).selectByVisibleText(visibleText);
+                LogsManager.info("Selected '" + visibleText + "' from dropdown: " + locator);
                 return true;
             });
         } catch (Exception e) {
             LogsManager.error("Failed to select dropdown by text: " + visibleText);
-            takeScreenshot("selectDropdown-" + locator.toString());
+            takeScreenshot("selectDropdown-" + sanitizeLocatorName(locator));
             throw e;
         }
         return this;
     }
 
+    // تمرير WebElement مباشرة أسرع ويمنع البحث المزدوج
+    public void scrollToElement(WebElement element) {
+        try {
+            ((JavascriptExecutor) driver).executeScript(
+                    "arguments[0].scrollIntoView({behavior:'auto',block:'center',inline:'center'})",
+                    element
+            );
+        } catch (Exception ignored) {
+        }
+    }
+
     public void scrollToElement(By locator) {
-        ((JavascriptExecutor) driver).executeScript(
-                "arguments[0].scrollIntoView({behavior:'auto',block:'center',inline:'center'})",
-                driver.findElement(locator)
-        );
+        try {
+            scrollToElement(driver.findElement(locator));
+        } catch (Exception ignored) {
+        }
+    }
+
+    // تنظيف اسم الـ Locator من الرموز الممنوعة في نظام الملفات قبل حفظ الصورة
+    private String sanitizeLocatorName(By locator) {
+        return locator.toString().replaceAll("[^a-zA-Z0-9_-]", "_");
     }
 
     private void takeScreenshot(String name) {
@@ -226,7 +285,7 @@ public class ElementActions {
         try {
             return waitsManager.fluentWait().until(d -> {
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
+                scrollToElement(element);
                 return element.isDisplayed();
             });
         } catch (Exception e) {
@@ -246,7 +305,7 @@ public class ElementActions {
     public void destroyObstacles() {
         try {
             JavascriptExecutor js = (JavascriptExecutor) driver;
-            js.executeScript("var toasts = document.querySelectorAll('.ngx-toastr'); toasts.forEach(function(toast) { toast.remove(); });");
+            js.executeScript("var toasts = document.querySelectorAll('.ngx-toastr, .toast'); toasts.forEach(function(toast) { toast.remove(); });");
         } catch (Exception ignored) {
         }
     }
@@ -273,13 +332,13 @@ public class ElementActions {
         try {
             waitsManager.fluentWait().until(d -> {
                 WebElement element = d.findElement(locator);
-                scrollToElement(locator);
+                scrollToElement(element);
                 element.click();
                 return true;
             });
         } catch (Exception e) {
             LogsManager.error("Failed to raw click element: " + locator);
-            takeScreenshot("rawClickElement-" + locator.toString());
+            takeScreenshot("rawClickElement-" + sanitizeLocatorName(locator));
             try {
                 ((JavascriptExecutor) driver).executeScript("arguments[0].click()", driver.findElement(locator));
             } catch (Exception jsException) {
@@ -287,5 +346,51 @@ public class ElementActions {
             }
         }
         return this;
+    }
+
+
+    private static final ThreadLocal<String> ferpTabHandle = new ThreadLocal<>();
+    private static final ThreadLocal<String> posTabHandle = new ThreadLocal<>();
+
+    @Step("Open POS in a new browser tab")
+    public void openPosInNewTab() {
+        // 1. حفظ معرّف تبويب FERP الحالي
+        ferpTabHandle.set(driver.getWindowHandle());
+
+        // 2. فتح تبويب جديد والانتقال إليه تلقائياً
+        driver.switchTo().newWindow(WindowType.TAB);
+        posTabHandle.set(driver.getWindowHandle());
+
+        // 3. قراءة رابط الـ POS من enviroment.properties
+        String posUrl = PropertyReader.getPropertyOrDefault("basePOSUrl", "http://localhost:42001");
+        driver.get(posUrl);
+
+        LogsManager.info("✅ Opened POS in new tab: " + posUrl);
+    }
+
+    @Step("Switch to FERP tab")
+    public void switchToFerpTab() {
+        String handle = ferpTabHandle.get();
+        if (handle == null) {
+            throw new IllegalStateException("❌ FERP tab handle is not saved yet.");
+        }
+        driver.switchTo().window(handle);
+        LogsManager.info("🔄 Switched back to FERP tab.");
+    }
+
+    @Step("Switch to POS tab")
+    public void switchToPosTab() {
+        String handle = posTabHandle.get();
+        if (handle == null) {
+            throw new IllegalStateException("❌ POS tab handle is not opened yet.");
+        }
+        driver.switchTo().window(handle);
+        LogsManager.info("🔄 Switched to POS tab.");
+    }
+
+    // يفضّل استدعاؤها في tearDown بعد quitDriver لتنظيف الذاكرة بين الكلاسات
+    public static void clearTabHandles() {
+        ferpTabHandle.remove();
+        posTabHandle.remove();
     }
 }
